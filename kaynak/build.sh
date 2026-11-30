@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Tüm çıktıları yeniden üretir: banner + abone/beğen + sosyal medya animasyonları.
-# Gereken: node + playwright (chromium), ffmpeg, python3 + Pillow
-# Kullanım: ./build.sh [banner|abone|sosyal|hepsi]
+# Tüm çıktıları yeniden üretir: banner + abone/beğen + sosyal medya animasyonları + intro.
+# Gereken: node + playwright (chromium), ffmpeg, python3 + Pillow (+ numpy intro için)
+# Kullanım: ./build.sh [banner|abone|sosyal|intro|hepsi]
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=..
@@ -48,5 +48,15 @@ fi
 if [[ $what == sosyal || $what == hepsi ]]; then
   anim sosyal.html "pos=alt" "$OUT/sosyal-medya/LossoW_sosyal_sol_alt"
   anim sosyal.html "pos=orta" "$OUT/sosyal-medya/LossoW_sosyal_sol_orta"
+fi
+if [[ $what == intro || $what == hepsi ]]; then
+  # Gerekenler ayrıca: numpy. Hareket bulanıklığı için alt örnekli render -> son işlem -> ses -> birleştirme
+  rm -rf "$TMP/intro"; mkdir -p "$OUT/intro"
+  node intro_render.js "$TMP/intro" 3
+  python3 intro_post.py "$TMP/intro" "$OUT/intro/LossoW_intro_sessiz.mp4"
+  python3 intro_audio.py "$OUT/intro/LossoW_intro_ses.wav"
+  ffmpeg -loglevel error -y -i "$OUT/intro/LossoW_intro_sessiz.mp4" -i "$OUT/intro/LossoW_intro_ses.wav" \
+    -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -shortest -movflags +faststart "$OUT/intro/LossoW_intro.mp4"
+  rm -rf "$TMP/intro"
 fi
 echo "Bitti."

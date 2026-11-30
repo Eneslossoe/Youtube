@@ -1,6 +1,6 @@
 # LossoW – Kanal Paketi
 
-LossoW kanalı (@LossoW05) için hazırlanan banner, abone/beğen animasyonu ve sosyal medya animasyonu.
+LossoW kanalı (@LossoW05) için hazırlanan banner, abone/beğen animasyonu, sosyal medya animasyonu ve video introsu.
 Tasarım kanalın mevcut logosuna göre yapıldı: krom/gümüş yazı, siyah zemin, kırmızı vurgu.
 
 ## 1) Kanal banner'ı — `banner/`
@@ -45,6 +45,25 @@ Süre ≈11,5 sn · 1920×1080 · 60 fps.
 Her konum için `_yesil_ekran.mp4` (telefon), `_seffaf.mov` (bilgisayar) ve `_siyah_zemin.mp4` (yeşil ekransız) var.
 
 Not: MP4 formatı şeffaflık taşıyamaz; bu yüzden yeşil ekransız MP4'lerin zemini düz siyahtır.
+
+## 4) Video girişi (intro) — `intro/`
+
+Rekabetçi FPS temalı, ≈5,6 sn · 1920×1080 · 60 fps.
+
+1. Karanlık, puslu bir harita silüeti; oyun HUD'u açılır (pusula, can/zırh, cephane, FPS/ping).
+2. Nişangah sabit, kamera döner: kırmızı düşman işaretlerine 3 hızlı flick, 3 tek atış headshot.
+   Hareket bulanıklığı, geri tepme, hitmarker; kill feed'e `LossoW ▸ Vortex / Nomad / Phantom` düşer, cephane 30 → 27.
+3. HUD glitch ile kapanır, gerilim yükselir → flaş + sarsıntı + kıvılcımlarla krom **LossoW** logosu çarpar.
+4. "GAMING & COMMUNITY" plakası açılır, `@LossoW05` yazılır, kromun üstünden ışık geçer.
+5. Glitch ile siyaha kesilir (video başlangıcına temiz geçiş).
+
+| Dosya | Ne |
+|---|---|
+| `LossoW_intro.mp4` | Sesli intro (silah sesleri, headshot "tink", riser, bass patlaması) |
+| `LossoW_intro_sessiz.mp4` | Sessiz; kendi müziğini / efektlerini koymak için |
+| `LossoW_intro_ses.wav` | Sadece ses (ayrı düzenlemek istersen) |
+
+Sesler tamamen sentezlendi (hazır ses paketi kullanılmadı).
 
 ## Edit'te nasıl kullanılır?
 

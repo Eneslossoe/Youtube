@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>LossoW Intro</title>
+<link rel="stylesheet" href="fonts.css">
+<script src="icons.js"></script><script src="brand.js"></script><script src="anim.js"></script><script src="intro_timeline.js"></script>
+<style>
+  html,body{margin:0;background:#000;overflow:hidden;width:1920px;height:1080px}
+  canvas,svg{position:absolute;left:0;top:0}
+  #world{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:50% 50%}
+</style></head>
+<body>
+<div id="world">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+  <svg id="logo" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+</div>
+<canvas id="hud" width="1920" height="1080"></canvas>
+<canvas id="top" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080, CX = 960, CY = 540;
+const M = TL.markers, T0 = TL.impact;
+const bg = document.getElementById('bg').getContext('2d');
+const fx = document.getElementById('fx').getContext('2d');
+const hud = document.getElementById('hud').getContext('2d');
+const top_ = document.getElementById('top').getContext('2d');
+const RED = '#ff2b3a';
+const hash = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+const q30 = t => Math.floor(t * 30);           // 30 Hz'e kuantalanmış zaman (titreşim/glitch için)
+const smooth = p => p * p * (3 - 2 * p);
+
+// ---------------------------------------------------------------- KAMERA
+function cam(t) {
+  let yaw = 10, pitch = 0;
+  let prev = { yaw: 10, pitch: 0 };
+  for (const m of M) {
+    const [a, b] = m.flick;
+    if (t >= a) {
+      const p = seg(t, a, b);
+      // hızlı flick + küçük mikro düzeltme (overshoot)
+      const e = p < 1 ? E.outBack(E.inOut(Math.min(1, p * 1.05)) , 1.1) : 1;
+      yaw = lerp(prev.yaw, m.yaw, clamp(e, 0, 1.06));
+      pitch = lerp(prev.pitch, m.pitch, clamp(e, 0, 1.06));
+    }
+    prev = { yaw: m.yaw, pitch: m.pitch };
+  }
+  // vuruştan sonra merkeze süzülme + zoom
+  const pc = E.inOut(seg(t, 2.0, T0));
+  yaw = lerp(yaw, 0, pc); pitch = lerp(pitch, 0, pc);
+  yaw += (t - T0 > 0 ? (t - T0) * 0.6 : 0);
+  // geri tepme (recoil)
+  for (const m of M) {
+    const d = t - m.shot;
+    if (d >= 0 && d < .5) pitch += 1.5 * (d < .035 ? d / .035 : Math.exp(-(d - .035) * 11));
+  }
+  // nefes salınımı
+  yaw += 0.22 * Math.sin(t * 1.3); pitch += 0.12 * Math.sin(t * 1.9 + 1);
+  const ppd = lerp(14, 19, E.inOut(seg(t, 2.0, T0 + .2)));
+  return { yaw, pitch, ppd };
+}
+
+// ---------------------------------------------------------------- DÜNYA (arka plan)
+const R = rng(2405);
+const shafts = [];
+for (let i = 0; i < 11; i++) shafts.push({ yaw: -90 + i * 19 + R() * 8, w: 2 + R() * 5, a: .05 + R() * .08, red: R() < .25, tilt: (R() - .5) * 6 });
+const blocks = [];
+for (let yv = -110; yv < 130;) { const w = 3 + R() * 9; blocks.push({ yaw: yv, w, h: 1.5 + R() * 7, ant: R() < .2 }); yv += w + R() * 2.5; }
+const dust = [];
+for (let i = 0; i < 260; i++) dust.push({ x: R() * 3000, y: R() * (H + 200), d: .35 + R() * 1.1, a: .12 + R() * .45, s: .6 + R() * 1.6, ph: R() * 6.28 });
+const haze = [];
+for (let i = 0; i < 7; i++) haze.push({ yaw: -80 + i * 30 + R() * 10, pitch: -6 + R() * 12, r: 300 + R() * 400, a: .055 + R() * .05 });
+
+const wrap = (v, m) => ((v % m) + m) % m;
+
+function drawBG(t, c) {
+  const X = (yaw, par = 1) => CX + (yaw - c.yaw) * c.ppd * par;
+  const Y = (pitch, par = 1) => CY - (pitch - c.pitch) * c.ppd * par;
+  bg.globalCompositeOperation = 'source-over';
+  bg.fillStyle = '#040506'; bg.fillRect(0, 0, W, H);
+  const yH = Y(-2.5, .9);
+  // ufuk parıltısı
+  let g = bg.createLinearGradient(0, yH - 260, 0, yH + 200);
+  g.addColorStop(0, 'rgba(120,135,155,0)'); g.addColorStop(.6, 'rgba(140,155,178,.24)'); g.addColorStop(.7, 'rgba(170,182,200,.32)'); g.addColorStop(1, 'rgba(60,66,76,0)');
+  bg.fillStyle = g; bg.fillRect(0, yH - 260, W, 460);
+  // pus bulutları
+  for (const h of haze) {
+    const x = X(h.yaw + Math.sin(t * .2 + h.r) * 2, .8), y = Y(h.pitch, .8);
+    const rg = bg.createRadialGradient(x, y, 0, x, y, h.r);
+    rg.addColorStop(0, `rgba(150,162,180,${h.a})`); rg.addColorStop(1, 'rgba(150,162,180,0)');
+    bg.fillStyle = rg; bg.fillRect(x - h.r, y - h.r, h.r * 2, h.r * 2);
+  }
+  // ışık huzmeleri
+  bg.globalCompositeOperation = 'lighter';
+  for (const s of shafts) {
+    const x = X(s.yaw, .7), w = s.w * c.ppd * .7;
+    const gr = bg.createLinearGradient(0, 0, 0, yH + 120);
+    const col = s.red ? '255,43,58' : '200,212,230';
+    gr.addColorStop(0, `rgba(${col},${s.a})`); gr.addColorStop(1, `rgba(${col},0)`);
+    bg.fillStyle = gr;
+    bg.beginPath(); bg.moveTo(x - w * .35, -20); bg.lineTo(x + w * .35, -20); bg.lineTo(x + w + s.tilt * c.ppd, yH + 120); bg.lineTo(x - w + s.tilt * c.ppd, yH + 120); bg.fill();
+  }
+  bg.globalCompositeOperation = 'source-over';
+  // zemin
+  g = bg.createLinearGradient(0, yH, 0, H + 200);
+  g.addColorStop(0, '#0b0d10'); g.addColorStop(1, '#020203');
+  bg.fillStyle = g; bg.fillRect(0, yH, W, H - yH + 200);
+  // harita silüetleri (yapılar / konteynerler)
+  for (const b of blocks) {
+    const x0 = X(b.yaw, .85), x1 = X(b.yaw + b.w, .85);
+    if (x1 < -50 || x0 > W + 50) continue;
+    const yt = yH - b.h * c.ppd * .85;
+    bg.fillStyle = '#07080b'; bg.fillRect(x0, yt, x1 - x0, yH - yt + 6);
+    bg.fillStyle = 'rgba(150,165,185,.22)'; bg.fillRect(x0, yt, x1 - x0, 1.5);
+    if (b.ant) { bg.fillStyle = '#07080b'; bg.fillRect((x0 + x1) / 2, yt - 2.5 * c.ppd, 3, 2.5 * c.ppd); }
+  }
+  // zemin çizgileri (perspektif hissi)
+  bg.strokeStyle = 'rgba(120,135,155,.07)'; bg.lineWidth = 1.5;
+  for (let k = -40; k <= 40; k++) {
+    const xv = X(k * 6, 1.0);
+    bg.beginPath(); bg.moveTo(CX + (xv - CX) * .25, yH + 4); bg.lineTo(CX + (xv - CX) * 2.6, H + 40); bg.stroke();
+  }
+  // toz parçacıkları
+  bg.globalCompositeOperation = 'lighter';
+  for (const p of dust) {
+    const x = wrap(p.x - c.yaw * c.ppd * p.d + t * 12 * p.d, 3000) - 540;
+    const y = wrap(p.y + c.pitch * c.ppd * p.d + Math.sin(t * .8 + p.ph) * 8, H + 200) - 100;
+    if (x < -20 || x > W + 20) continue;
+    bg.fillStyle = `rgba(210,218,230,${p.a})`;
+    bg.beginPath(); bg.arc(x, y, p.s * p.d, 0, 6.283); bg.fill();
+  }
+  bg.globalCompositeOperation = 'source-over';
+  // namlu ışığı (atışlarda)
+  for (const m of M) {
+    const d = t - m.shot;
+    if (d >= 0 && d < .12) {
+      const a = .30 * Math.exp(-d * 38);
+      const rg = bg.createRadialGradient(1560, 1120, 0, 1560, 1120, 900);
+      rg.addColorStop(0, `rgba(255,190,120,${a})`); rg.addColorStop(1, 'rgba(255,190,120,0)');
+      bg.fillStyle = rg; bg.fillRect(0, 0, W, H);
+    }
+  }
+  // patlamadan önce kararma, sonra loş
+  const dim = t < T0 ? .82 * E.in(seg(t, 2.05, T0)) : .62;
+  bg.fillStyle = `rgba(0,0,0,${dim})`; bg.fillRect(0, 0, W, H);
+  // logonun arkasındaki ışık
+  if (t >= T0) {
+    const k = .7 + .6 * Math.exp(-(t - T0) * 7);
+    let rg = bg.createRadialGradient(CX, 500, 0, CX, 500, 820);
+    rg.addColorStop(0, `rgba(205,214,228,${.16 * k})`); rg.addColorStop(.5, `rgba(150,160,178,${.05 * k})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    bg.fillStyle = rg; bg.fillRect(0, 0, W, H);
+    bg.save(); bg.translate(CX, 655); bg.scale(1, .16);
+    rg = bg.createRadialGradient(0, 0, 0, 0, 0, 760);
+    rg.addColorStop(0, `rgba(255,43,58,${.42 * k})`); rg.addColorStop(1, 'rgba(255,43,58,0)');
+    bg.fillStyle = rg; bg.fillRect(-760, -760, 1520, 1520); bg.restore();
+    // tepeden iki huzme
+    bg.globalCompositeOperation = 'lighter';
+    for (const s of [-1, 1]) {
+      const gr = bg.createLinearGradient(0, 0, 0, 700);
+      gr.addColorStop(0, `rgba(210,220,235,${.07 * k})`); gr.addColorStop(1, 'rgba(210,220,235,0)');
+      bg.fillStyle = gr; bg.beginPath();
+      bg.moveTo(CX + s * 380, -10); bg.lineTo(CX + s * 300, -10); bg.lineTo(CX + s * 60, 700); bg.lineTo(CX + s * 520, 700); bg.fill();
+    }
+    bg.globalCompositeOperation = 'source-over';
+  }
+  // vinyet
+  const vg = bg.createRadialGradient(CX, CY, 300, CX, CY, 1150);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.82)');
+  bg.fillStyle = vg; bg.fillRect(0, 0, W, H);
+  return { X, Y };
+}
+
+// ---------------------------------------------------------------- HUD
+function rifle(ctx, x, y, w, col) {        // basit tüfek silüeti (64x20 birimlik)
+  const s = w / 64; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = col; ctx.beginPath();
+  const P = [[0, 6], [13, 4], [20, 5], [44, 5], [46, 3.6], [58, 3.6], [58, 2.6], [64, 2.6], [64, 6.4], [46, 7], [44, 9], [37, 9], [35, 9.6], [38.5, 18], [34.5, 19.2], [30.6, 10.6], [25, 10], [23, 15.5], [19.2, 15.5], [19.4, 9.2], [14, 9.2], [0, 12.5]];
+  ctx.moveTo(...P[0]); for (const p of P.slice(1)) ctx.lineTo(...p); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function headIcon(ctx, x, y, r, col) {
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + r * .25, y - r * .15, r * .32, 0, 6.283); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + r * .25, y - r * .15); ctx.lineTo(x + r * .95, y - r * .7); ctx.moveTo(x + r * .25, y - r * .15); ctx.lineTo(x - r * .3, y + r * .8); ctx.stroke();
+  ctx.restore();
+}
+// HUD açılış / kapanış titreşimi: 0 ile 1 arası görünürlük
+function hudVis(t, start) {
+  const [o0, o1] = TL.hudOff;
+  let v = 0;
+  if (t >= start) v = t < start + .16 ? (hash(q30(t) * 7.1 + start * 100) > .45 ? .5 + .5 * hash(q30(t) + 3) : 0) : 1;
+  if (t >= o0) v *= t > o1 ? 0 : (hash(q30(t) * 3.3 + start * 50) > seg(t, o0, o1) * 1.1 ? 1 : 0);
+  return v;
+}
+function drawHUD(t, c, P) {
+  const ctx = hud; ctx.clearRect(0, 0, W, H);
+  // --- düşman işaretleri (dünyaya bağlı)
+  M.forEach((m, i) => {
+    if (t < m.appear || t > m.shot + .4) return;
+    const x = P.X(m.yaw), y = P.Y(m.pitch);
+    const d = t - m.shot;
+    if (d < 0) {
+      const s = E.outBack(seg(t, m.appear, m.appear + .2), 2.2);
+      const pr = seg(t, m.appear, m.appear + .4);
+      if (pr < 1) { ctx.strokeStyle = `rgba(255,43,58,${(1 - pr) * .9})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 12 + 40 * E.out(pr), 0, 6.283); ctx.stroke(); }
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(16, 0); ctx.lineTo(0, 16); ctx.lineTo(-16, 0); ctx.fill();
+      ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(12, 0); ctx.lineTo(0, 12); ctx.lineTo(-12, 0); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(5, 0); ctx.lineTo(0, 5); ctx.lineTo(-5, 0); ctx.fill();
+      ctx.font = "600 17px 'JetBrains Mono'"; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(235,238,243,.85)';
+      ctx.fillText(m.dist, 0, 36);
+      ctx.restore();
+    } else {
+      // vuruldu: parçalara ayrıl
+      const p = seg(d, 0, .32);
+      ctx.save(); ctx.translate(x, y);
+      if (d < .035) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(14, 0); ctx.lineTo(0, 14); ctx.lineTo(-14, 0); ctx.fill(); }
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2 + Math.PI / 4, r = 60 * E.out(p);
+        ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r); ctx.rotate(p * 3 * (k % 2 ? 1 : -1));
+        ctx.fillStyle = `rgba(255,43,58,${1 - p})`; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 7); ctx.fill(); ctx.restore();
+      }
+      ctx.restore();
+    }
+  });
+
+  // --- nişangah
+  let spread = 0; for (const m of M) { const d = t - m.shot; if (d >= 0 && d < .4) spread += 13 * Math.exp(-d * 13); }
+  const shrink = E.inOut(seg(t, TL.hudOff[0] + .05, TL.hudOff[1]));
+  const cv = (t < .38 ? 0 : t < .5 ? hudVis(t, .38) : 1) * (t >= T0 ? 0 : 1);
+  if (cv > 0) {
+    const gap = (7 + spread) * (1 - shrink), len = 13 * (1 - shrink);
+    ctx.save(); ctx.globalAlpha = cv; ctx.translate(CX, CY);
+    const bar = (x, y, w, h) => { ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#f4f6f8'; ctx.fillRect(x, y, w, h); };
+    if (len > .5) { bar(-1.5, -gap - len, 3, len); bar(-1.5, gap, 3, len); bar(-gap - len, -1.5, len, 3); bar(gap, -1.5, len, 3); }
+    bar(-1.5, -1.5, 3, 3);
+    ctx.restore();
+  }
+  // --- hitmarker
+  for (const m of M) {
+    const d = t - m.shot;
+    if (d < 0 || d > .28) continue;
+    const p = d / .28, sc = 1.35 - .35 * E.out(seg(d, 0, .08));
+    ctx.save(); ctx.translate(CX, CY); ctx.scale(sc, sc); ctx.globalAlpha = 1 - E.in(p);
+    ctx.strokeStyle = d < .05 ? '#ffffff' : RED; ctx.lineWidth = 3.4; ctx.lineCap = 'square';
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.lineTo(Math.cos(a) * 24, Math.sin(a) * 24); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  // --- kill feed (sağ üst)
+  M.forEach((m, i) => {
+    const d = t - (m.shot + .03);
+    if (d < 0) return;
+    const v = hudVis(t, 0) ? 1 : 0;      // HUD kapanırken birlikte söner
+    if (!v) return;
+    const p = E.out(seg(d, 0, .16));
+    ctx.save(); ctx.globalAlpha = p;
+    ctx.font = "700 25px 'Rajdhani'";
+    const w1 = ctx.measureText('LossoW').width, w2 = ctx.measureText(m.name).width;
+    const bw = 14 + w1 + 14 + 70 + 10 + 24 + 14 + w2 + 16, bh = 42;
+    const x = W - 40 - bw + (1 - p) * 50, y = 40 + i * 52;
+    ctx.fillStyle = 'rgba(8,9,11,.74)'; ctx.fillRect(x, y, bw, bh);
+    ctx.strokeStyle = d < .09 ? '#fff' : RED; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, bw - 2, bh - 2);
+    ctx.textBaseline = 'middle'; ctx.fillStyle = '#f2f4f7'; ctx.fillText('LossoW', x + 14, y + bh / 2 + 1);
+    rifle(ctx, x + 28 + w1, y + 11, 70, '#e9ecf0');
+    headIcon(ctx, x + 28 + w1 + 70 + 10 + 11, y + bh / 2, 9.5, '#ff5b63');
+    ctx.fillStyle = '#ff5b63'; ctx.fillText(m.name, x + 28 + w1 + 70 + 10 + 24 + 14, y + bh / 2 + 1);
+    ctx.restore();
+  });
+
+  // --- sol üst: FPS / PING
+  let v = hudVis(t, .06);
+  if (v) {
+    ctx.save(); ctx.globalAlpha = v * .8; ctx.font = "600 18px 'JetBrains Mono'"; ctx.fillStyle = '#dfe4ea'; ctx.textBaseline = 'top';
+    ctx.fillText(`FPS ${238 + Math.floor(hash(q30(t) * 1.7) * 4)}   PING ${8 + Math.floor(hash(q30(t / 4) * 2.3) * 3)} ms`, 40, 36);
+    ctx.restore();
+  }
+  // --- üst orta: pusula
+  v = hudVis(t, .14);
+  if (v) {
+    const head = wrap(c.yaw + 214, 360), cw = 560, pxd = 6.2;
+    ctx.save(); ctx.globalAlpha = v;
+    ctx.beginPath(); ctx.rect(CX - cw / 2, 20, cw, 60); ctx.clip();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const lab = d => ({ 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' })[d] ?? String(d);
+    for (let dd = Math.floor((head - 50) / 5) * 5; dd <= head + 50; dd += 5) {
+      const x = CX + (dd - head) * pxd, a = 1 - Math.abs(x - CX) / (cw / 2);
+      const d360 = wrap(dd, 360), major = d360 % 15 === 0;
+      ctx.fillStyle = `rgba(230,234,240,${a * .85})`;
+      ctx.fillRect(x - 1, 30, 2, major ? 12 : 6);
+      if (major) { ctx.font = d360 % 45 === 0 ? "700 20px 'Rajdhani'" : "600 16px 'Rajdhani'"; ctx.fillText(lab(d360), x, 46); }
+    }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = v; ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(CX - 7, 20); ctx.lineTo(CX + 7, 20); ctx.lineTo(CX, 28); ctx.fill();
+    ctx.font = "600 16px 'JetBrains Mono'"; ctx.textAlign = 'center'; ctx.fillStyle = '#e9ecf0'; ctx.fillText(String(Math.round(head)).padStart(3, '0'), CX, 84);
+    ctx.restore();
+  }
+  // --- sol alt: can / zırh
+  v = hudVis(t, .22);
+  if (v) {
+    ctx.save(); ctx.globalAlpha = v * .92; ctx.textBaseline = 'alphabetic';
+    const base = 1028;
+    ctx.fillStyle = '#f2f4f7'; ctx.fillRect(44, base - 33, 8, 26); ctx.fillRect(35, base - 24, 26, 8);
+    ctx.font = "700 50px 'Rajdhani'"; ctx.fillText('100', 74, base);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(40, base + 12, 150, 5); ctx.fillStyle = '#f2f4f7'; ctx.fillRect(40, base + 12, 150, 5);
+    // kalkan
+    const sx = 236; ctx.beginPath(); ctx.moveTo(sx, base - 36); ctx.lineTo(sx + 13, base - 31); ctx.lineTo(sx + 13, base - 20); ctx.quadraticCurveTo(sx + 13, base - 9, sx, base - 4); ctx.quadraticCurveTo(sx - 13, base - 9, sx - 13, base - 20); ctx.lineTo(sx - 13, base - 31); ctx.closePath(); ctx.fill();
+    ctx.fillText('100', sx + 26, base);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(222, base + 12, 150, 5); ctx.fillStyle = '#c9ced6'; ctx.fillRect(222, base + 12, 150, 5);
+    ctx.restore();
+  }
+  // --- sağ alt: cephane
+  v = hudVis(t, .28);
+  if (v) {
+    let ammo = 30; for (const m of M) if (t >= m.shot) ammo--;
+    ctx.save(); ctx.globalAlpha = v * .92; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    const base = 1028;
+    ctx.font = "600 30px 'Rajdhani'"; ctx.fillStyle = 'rgba(225,230,236,.7)'; ctx.fillText('/ 90', W - 40, base);
+    const kick = M.reduce((a, m) => { const d = t - m.shot; return a + (d >= 0 && d < .15 ? Math.exp(-d * 30) : 0); }, 0);
+    ctx.font = "700 62px 'Rajdhani'"; ctx.fillStyle = kick > .3 ? '#ffffff' : '#f2f4f7';
+    ctx.save(); ctx.translate(W - 112, base); ctx.scale(1 + kick * .08, 1 + kick * .08); ctx.fillText(String(ammo), 0, 0); ctx.restore();
+    rifle(ctx, W - 300, base - 34, 104, 'rgba(235,238,242,.9)');
+    for (let k = 0; k < 30; k++) { ctx.fillStyle = k < ammo ? 'rgba(240,243,246,.85)' : 'rgba(255,255,255,.15)'; ctx.fillRect(W - 40 - (30 - k) * 8.6, base + 12, 5, 9); }
+    ctx.restore();
+  }
+}
+
+// ---------------------------------------------------------------- LOGO (SVG)
+const LOGO_Y = 572, PLATE = { w: 680, h: 62, y: 614 };
+(function buildLogo() {
+  const px = CX - PLATE.w / 2, py = PLATE.y, pw = PLATE.w, ph = PLATE.h;
+  let s = `<defs>
+    <linearGradient id="plateG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#d3d7dd"/><stop offset=".55" stop-color="#9ea4ad"/><stop offset="1" stop-color="#e6e9ed"/></linearGradient>
+    <linearGradient id="sweepG" gradientUnits="userSpaceOnUse" x1="0" y1="300" x2="300" y2="700">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".44" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset=".56" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="plateClip"><rect id="plateClipR" x="${CX}" y="${py - 20}" width="0" height="${ph + 40}"/></clipPath>
+    <filter id="psh" x="-20%" y="-50%" width="140%" height="200%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".85"/></filter>
+  </defs>
+  <g id="gAll">
+  <g id="gWord">${chromeText({ text: 'LossoW', x: CX, y: LOGO_Y, size: 230 })}
+    <text id="tHot" x="${CX}" y="${LOGO_Y}" text-anchor="middle" font-family="'Russo One'" font-size="230" fill="#fff" opacity="0">LossoW</text>
+    <text id="tSweep" x="${CX}" y="${LOGO_Y}" text-anchor="middle" font-family="'Russo One'" font-size="230" fill="url(#sweepG)" opacity="0">LossoW</text>
+  </g>
+  <g id="gPlate" clip-path="url(#plateClip)" filter="url(#psh)">
+    <polygon points="${px - 6},${py - 6} ${px + pw + 6},${py - 6} ${px + pw - 30},${py + ph + 6} ${px + 30},${py + ph + 6}" fill="#0b0c0e"/>
+    <polygon points="${px},${py} ${px + pw},${py} ${px + pw - 34},${py + ph} ${px + 34},${py + ph}" fill="url(#plateG)"/>
+    <polyline points="${px + 6},${py + 4} ${px + pw - 6},${py + 4}" stroke="#fff" stroke-width="2" opacity=".9"/>
+    <text x="${CX}" y="${py + ph / 2 + 14}" text-anchor="middle" font-family="'Russo One'" font-size="38" letter-spacing="7" fill="#15171b">GAMING &amp; COMMUNITY</text>
+  </g>`;
+  for (const side of [-1, 1]) {
+    s += `<g id="sl${side > 0 ? 'R' : 'L'}">`;
+    const bx = CX + side * (pw / 2 + 34);
+    for (let k = 0; k < 3; k++) {
+      const x0 = bx + side * k * 26;
+      s += `<polygon points="${x0 - 7},${py + 8} ${x0 + 9},${py + 8} ${x0 - 5},${py + ph - 8} ${x0 - 21},${py + ph - 8}" fill="${RED}" opacity="${1 - k * .3}" transform="${side < 0 ? `translate(${2 * x0} 0) scale(-1 1)` : ''}"/>`;
+    }
+    s += '</g>';
+  }
+  s += `<text id="tHandle" x="${CX}" y="${py + ph + 62}" text-anchor="middle" font-family="'Rajdhani'" font-weight="600" font-size="30" letter-spacing="10" fill="#aeb5bf"></text></g>`;
+  document.getElementById('logo').innerHTML = s;
+})();
+const $ = id => document.getElementById(id);
+
+function drawLogo(t) {
+  const svg = $('logo');
+  if (t < T0 || t >= TL.outro[1]) { svg.style.visibility = 'hidden'; return; }
+  svg.style.visibility = 'visible';
+  const d = t - T0;
+  let sc = lerp(1.6, 1, E.outQuint(seg(d, 0, .16)));
+  sc *= 1 - .018 * Math.sin(Math.PI * seg(d, .16, .34));
+  sc *= 1 + .045 * smooth(seg(t, T0 + .34, TL.outro[0]));
+  sc *= 1 + .22 * E.in(seg(t, ...TL.outro));
+  $('gAll').setAttribute('transform', `translate(${CX} 520) scale(${sc}) translate(${-CX} -520)`);
+  $('gAll').setAttribute('opacity', clamp(d / .05));
+  $('tHot').setAttribute('opacity', Math.max(0, 1 - E.out(seg(d, .02, .45))) + .9 * E.in(seg(t, TL.outro[0] + .15, TL.outro[1])));
+  // ışık süpürmesi
+  const ps = E.inOut(seg(t, ...TL.sweep));
+  $('tSweep').setAttribute('opacity', ps > 0 && ps < 1 ? .75 : 0);
+  $('sweepG').setAttribute('gradientTransform', `translate(${lerp(-900, 1500, ps)} 0)`);
+  // plaka
+  const pp = E.inOut(seg(t, ...TL.plate)), half = (PLATE.w / 2 + 50) * pp;
+  $('plateClipR').setAttribute('x', CX - half); $('plateClipR').setAttribute('width', half * 2);
+  const psl = E.outQuint(seg(t, TL.plate[0] + .12, TL.plate[1] + .15));
+  $('slL').setAttribute('transform', `translate(${(1 - psl) * 160} 0)`); $('slL').setAttribute('opacity', psl);
+  $('slR').setAttribute('transform', `translate(${(1 - psl) * -160} 0)`); $('slR').setAttribute('opacity', psl);
+  // kullanıcı adı yazılıyor
+  const full = '@LossoW05', n = Math.floor(full.length * seg(t, ...TL.handle) + 1e-6);
+  const cursorOn = t >= TL.handle[0] && (t < TL.handle[1] + .3) && (Math.floor(t * 8) % 2 === 0 || t < TL.handle[1]);
+  $('tHandle').textContent = full.slice(0, n) + (cursorOn ? '_' : '');
+}
+
+// ---------------------------------------------------------------- EFEKTLER
+const RS = rng(99);
+const sparks = [];
+for (let i = 0; i < 70; i++) {
+  const x0 = CX + (RS() - .5) * 860, y0 = 500 + (RS() - .5) * 170;
+  let a = Math.atan2(y0 - 520, x0 - CX) + (RS() - .5) * 1.4;
+  if (RS() < .3) a = -Math.PI / 2 + (RS() - .5) * 2.4;
+  const sp = 500 + RS() * 1500;
+  sparks.push({ x0, y0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 250, life: .3 + RS() * .7, k: 1.8 + RS() * 1.8, w: 1.4 + RS() * 2, dl: RS() * .05 });
+}
+const embers = [];
+for (let i = 0; i < 80; i++) embers.push({ x: CX + (RS() - .5) * 1500, y: 300 + RS() * 700, vy: 25 + RS() * 70, ph: RS() * 6.28, s: 1 + RS() * 2.2, life: 2 + RS() * 2.5, off: RS() * 4 });
+
+function drawFX(t) {
+  fx.clearRect(0, 0, W, H);
+  if (t < T0 || t >= TL.outro[1]) return;
+  const d = t - T0;
+  fx.globalCompositeOperation = 'lighter';
+  // şok dalgası
+  // anamorfik yatay lens parlaması + merkez bloom
+  const pf = Math.exp(-d * 6);
+  if (pf > .01) {
+    fx.filter = 'blur(10px)';
+    let lg = fx.createLinearGradient(0, 0, W, 0);
+    lg.addColorStop(0, 'rgba(190,205,230,0)'); lg.addColorStop(.5, `rgba(225,235,250,${.75 * pf})`); lg.addColorStop(1, 'rgba(190,205,230,0)');
+    fx.fillStyle = lg; fx.fillRect(0, 512 - 5 * pf - 2, W, 10 * pf + 4);
+    fx.filter = 'blur(3px)';
+    lg = fx.createLinearGradient(CX - 900, 0, CX + 900, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, `rgba(255,255,255,${.9 * pf})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    fx.fillStyle = lg; fx.fillRect(CX - 900, 511, 1800, 2);
+    fx.filter = 'none';
+    const rg = fx.createRadialGradient(CX, 512, 0, CX, 512, 520);
+    rg.addColorStop(0, `rgba(255,255,255,${.35 * pf})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    fx.fillStyle = rg; fx.fillRect(CX - 520, 0, 1040, H);
+  }
+  // kıvılcımlar
+  const g = 1500;
+  for (const s of sparks) {
+    const tau = d - s.dl;
+    if (tau <= 0 || tau > s.life) continue;
+    const e = Math.exp(-s.k * tau), f = (1 - e) / s.k;
+    const x = s.x0 + s.vx * f, y = s.y0 + s.vy * f + g / s.k * (tau - f);
+    const vx = s.vx * e, vy = s.vy * e + g / s.k * (1 - e);
+    const lr = tau / s.life;
+    const col = lr < .12 ? '255,236,200' : lr < .5 ? '255,165,80' : '255,70,45';
+    fx.strokeStyle = `rgba(${col},${.9 * (1 - lr)})`; fx.lineWidth = s.w * (1 - lr * .6);
+    fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x - vx * .014, y - vy * .014); fx.stroke();
+  }
+  // köz parçacıkları (yükselen)
+  for (const e of embers) {
+    const lt = wrap(d + e.off, e.life), lr = lt / e.life;
+    const a = Math.sin(Math.PI * lr) * (.35 + .35 * Math.sin(t * 9 + e.ph)) * clamp(d / .6);
+    if (a <= 0) continue;
+    const x = e.x + Math.sin(t * 1.3 + e.ph) * 22, y = e.y - lt * e.vy;
+    fx.fillStyle = `rgba(255,${110 + Math.floor(e.ph * 15)},70,${a})`;
+    fx.beginPath(); fx.arc(x, y, e.s, 0, 6.283); fx.fill();
+  }
+  fx.globalCompositeOperation = 'source-over';
+}
+
+function drawTop(t) {
+  const ctx = top_; ctx.clearRect(0, 0, W, H);
+  // atışlarda hafif ekran parlaması
+  for (const m of M) { const d = t - m.shot; if (d >= 0 && d < .06) { ctx.fillStyle = `rgba(255,236,210,${.07 * (1 - d / .06)})`; ctx.fillRect(0, 0, W, H); } }
+  // köşe çerçeveleri + yazılar
+  const pc = E.inOut(seg(t, ...TL.corner));
+  if (pc > 0 && t < TL.outro[1]) {
+    const m = 46, L = 70 * pc, a = .85 * (1 - E.in(seg(t, ...TL.outro)));
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#e6eaef';
+    const corner = (x, y, sx, sy) => { ctx.fillRect(x, y, sx * L, 3 * Math.sign(sy)); ctx.fillRect(x, y, 3 * Math.sign(sx), sy * L); };
+    corner(m, m, 1, 1); corner(W - m, m, -1, 1); corner(m, H - m, 1, -1); corner(W - m, H - m, -1, -1);
+    ctx.font = "700 20px 'Rajdhani'"; ctx.letterSpacing = '5px'; ctx.textBaseline = 'top';
+    const lab = 'LOSSOW // COMPETITIVE FPS';
+    ctx.fillStyle = 'rgba(230,234,240,.85)'; ctx.fillText(lab.slice(0, Math.round(lab.length * pc)), m + 22, m + 18);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    const tc = Math.max(0, t), fr = Math.floor(tc * 60) % 60;
+    const tcs = `00:00:${String(Math.floor(tc)).padStart(2, '0')}:${String(fr).padStart(2, '0')}`;
+    ctx.fillText(tcs, W - m - 22, H - m - 16);
+    const tw = ctx.measureText(tcs).width;
+    if (Math.floor(t * 2) % 2 === 0) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(W - m - 22 - tw - 18, H - m - 27, 7, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+  }
+  // patlama flaşı
+  if (t >= T0) { const a = .9 * Math.exp(-(t - T0) * 22); if (a > .003) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); } }
+  if (t < .3) { ctx.fillStyle = `rgba(0,0,0,${1 - E.out(seg(t, 0, .3))})`; ctx.fillRect(0, 0, W, H); }
+  if (t >= TL.outro[1] - .03) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
+}
+
+function shake(t) {
+  let a = 0;
+  if (t >= T0) a += 30 * Math.exp(-(t - T0) * 5.2);
+  for (const m of M) { const d = t - m.shot; if (d >= 0 && d < .2) a += 5 * Math.exp(-d * 28); }
+  return { x: a * (.6 * Math.sin(t * 83) + .4 * Math.sin(t * 131 + 1.3)), y: a * (.6 * Math.sin(t * 97 + 2.1) + .4 * Math.sin(t * 151 + .4)) };
+}
+
+window.DURATION = TL.duration;
+window.renderFrame = function (t) {
+  const c = cam(t);
+  const P = drawBG(t, c);
+  drawHUD(t, c, P);
+  drawLogo(t);
+  drawFX(t);
+  drawTop(t);
+  const s = shake(t);
+  document.getElementById('world').style.transform = `translate(${s.x}px, ${s.y}px) scale(1.04)`;
+};
+// Kare başına alt örnek sayısı (hareket bulanıklığı için)
+window.samples = function (t) {
+  for (const m of M) {
+    if (t >= m.flick[0] - .02 && t <= m.flick[1] + .03) return 16;
+    if (t >= m.shot && t <= m.shot + .1) return 8;
+  }
+  if (t >= T0 - .02 && t <= T0 + .25) return 12;
+  if (t > T0 + .25 && t <= T0 + .8) return 6;
+  if (t >= 2.0 && t < T0) return 4;
+  return 1;
+};
+// Son işlem (Python) parametreleri: RGB kayması ve glitch yoğunluğu
+window.post = function (t) {
+  let rgb = 0, glitch = 0;
+  const [o0, o1] = TL.hudOff;
+  if (t >= o0 && t < o1 && hash(q30(t) * 5.7) > .55) { rgb = 5; glitch = .22; }
+  if (t >= T0) { rgb += 18 * Math.exp(-(t - T0) * 7); if (t - T0 > .02 && t - T0 < .13) glitch = Math.max(glitch, .55); }
+  if (t >= TL.outro[0] && t < TL.outro[1]) { const p = seg(t, ...TL.outro); rgb += 30 * p; glitch = Math.max(glitch, .3 + .7 * p); }
+  if (t >= TL.outro[1]) { rgb = 0; glitch = 0; }
+  return { rgb: Math.round(rgb * 10) / 10, glitch: Math.round(glitch * 100) / 100, seed: q30(t) };
+};
+window.READY = fontsReady().then(() => document.fonts.load("600 18px 'JetBrains Mono'")).then(() => window.renderFrame(0));
+</script>
+</body></html>
