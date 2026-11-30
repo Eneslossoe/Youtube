@@ -15,11 +15,10 @@ W, H = 1920, 1080
 
 ff = subprocess.Popen([
     'ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-tune', 'film', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-tune', 'film', '-maxrate', '45M', '-bufsize', '90M', '-pix_fmt', 'yuv420p',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out,
 ], stdin=subprocess.PIPE)
 
-yy, xx = np.mgrid[0:H, 0:W]
 for i, m in enumerate(frames):
     acc = np.zeros((H, W, 3), np.float32)
     for k in range(m['n']):
@@ -50,9 +49,10 @@ for i, m in enumerate(frames):
         if g > .5:
             img[::3] *= 1 - .18 * (g - .5)   # ince tarama çizgileri
 
-    # Film grain (karanlık bölgelerde biraz daha belirgin)
+    # Film grain: yarım çözünürlükte üretilip büyütülür (daha film gibi, dosya boyutunu şişirmez)
     rn = np.random.default_rng(424242 + i)
-    grain = rn.standard_normal((H, W, 1), dtype=np.float32) * 5.0
+    grain = rn.standard_normal((H // 2, W // 2), dtype=np.float32) * 3.2
+    grain = grain.repeat(2, axis=0).repeat(2, axis=1)[:, :, None]
     img += grain * (1.15 - img.mean(axis=2, keepdims=True) / 255 * .6)
 
     ff.stdin.write(np.clip(img, 0, 255).astype(np.uint8).tobytes())
