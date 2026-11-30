@@ -19,6 +19,11 @@ alpha_mov() {  # $1 kare klasörü, $2 çıktı (ProRes 4444 + alfa kanalı)
   ffmpeg -loglevel error -y -framerate $FPS -i "$1/%05d.png" \
     -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le -alpha_bits 8 -vendor apl0 -qscale:v 6 "$2"
 }
+black_mp4() {  # $1 şeffaf MOV, $2 çıktı (siyah zeminli MP4)
+  ffmpeg -loglevel error -y -f lavfi -i "color=c=black:s=1920x1080:r=$FPS" -i "$1" \
+    -filter_complex "[0][1]overlay=shortest=1:format=auto,format=yuv420p" \
+    -c:v libx264 -preset slow -crf 14 -tune animation -movflags +faststart "$2"
+}
 anim() {  # $1 sayfa, $2 sorgu, $3 çıktı adı (uzantısız)
   local d="$TMP/$(basename "$3")"
   rm -rf "$d.a" "$d.g"
@@ -26,6 +31,7 @@ anim() {  # $1 sayfa, $2 sorgu, $3 çıktı adı (uzantısız)
   node render.js anim "$1" "$d.g" 1920 1080 $FPS "$2${2:+&}gs=1"
   alpha_mov "$d.a" "$3_seffaf.mov"
   green_mp4 "$d.g" "$3_yesil_ekran.mp4"
+  black_mp4 "$3_seffaf.mov" "$3_siyah_zemin.mp4"
   rm -rf "$d.a" "$d.g"
 }
 

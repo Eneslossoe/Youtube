@@ -29,6 +29,7 @@ Süre 6,2 sn · 1920×1080 · 60 fps · ekranın alt ortasında.
 |---|---|
 | `LossoW_abone_begen_yesil_ekran.mp4` | **CapCut, VN, InShot, Alight Motion** (telefon) – yeşil ekran |
 | `LossoW_abone_begen_seffaf.mov` | **Premiere Pro, DaVinci Resolve, Vegas, Final Cut, CapCut PC** – şeffaf arka plan (ProRes 4444) |
+| `LossoW_abone_begen_siyah_zemin.mp4` | Yeşil ekransız, siyah zeminli MP4 – kendin kesip çıkartma yapmak için |
 
 ## 3) Kayan sosyal medya kartı — `sosyal-medya/`
 
@@ -41,7 +42,9 @@ Süre ≈11,5 sn · 1920×1080 · 60 fps.
 | `LossoW_sosyal_sol_alt_*` | Videonun **sol alt** köşesi |
 | `LossoW_sosyal_sol_orta_*` | Videonun **sol ortası** |
 
-Her konum için `_yesil_ekran.mp4` (telefon) ve `_seffaf.mov` (bilgisayar) var.
+Her konum için `_yesil_ekran.mp4` (telefon), `_seffaf.mov` (bilgisayar) ve `_siyah_zemin.mp4` (yeşil ekransız) var.
+
+Not: MP4 formatı şeffaflık taşıyamaz; bu yüzden yeşil ekransız MP4'lerin zemini düz siyahtır.
 
 ## Edit'te nasıl kullanılır?
 
