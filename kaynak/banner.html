@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>LossoW Banner</title>
+<link rel="stylesheet" href="fonts.css">
+<script src="icons.js"></script><script src="brand.js"></script>
+<style>
+  html,body{margin:0;background:#060708}
+  #stage{position:relative;width:2560px;height:1440px;overflow:hidden;background:#060708}
+  #stage svg{position:absolute;left:0;top:0}
+  /* ?guide=1 ile telefon güvenli alanı çerçevesi */
+  .guide{position:absolute;left:507px;top:508px;width:1546px;height:423px;outline:3px dashed #ff2b3a;display:none;z-index:9}
+  body.g .guide{display:block}
+</style></head>
+<body>
+<div id="stage"><svg id="art" width="2560" height="1440" viewBox="0 0 2560 1440"></svg><div class="guide"></div></div>
+<script>
+const W = 2560, H = 1440, CX = 1280, CY = 720;
+if (location.search.includes('guide=1')) document.body.classList.add('g');
+const R = rng(1905);
+let s = `<defs>
+  <radialGradient id="bg" cx="50%" cy="50%" r="62%">
+    <stop offset="0" stop-color="#23272e"/><stop offset=".35" stop-color="#121418"/><stop offset="1" stop-color="#050607"/>
+  </radialGradient>
+  <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#dfe6f0" stop-opacity=".22"/><stop offset=".5" stop-color="#9aa6b8" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="redGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#ff2b3a" stop-opacity=".38"/><stop offset="1" stop-color="#ff2b3a" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#e9ecf0"/><stop offset=".35" stop-color="#8b919a"/><stop offset=".5" stop-color="#3c4048"/>
+    <stop offset=".65" stop-color="#a9afb8"/><stop offset="1" stop-color="#565b63"/>
+  </linearGradient>
+  <linearGradient id="metalDark" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3a3f47"/><stop offset=".5" stop-color="#16181c"/><stop offset="1" stop-color="#2b2f36"/>
+  </linearGradient>
+  <linearGradient id="streak" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#d3d7dd"/><stop offset=".55" stop-color="#9ea4ad"/><stop offset="1" stop-color="#e6e9ed"/>
+  </linearGradient>
+  <pattern id="hex" width="56" height="97" patternUnits="userSpaceOnUse" patternTransform="scale(1.1)">
+    <path d="M28 0 L56 16 L56 48.5 L28 64.5 L0 48.5 L0 16 Z M28 64.5 L28 97" fill="none" stroke="#9aa3ae" stroke-width="1.4"/>
+  </pattern>
+  <radialGradient id="hexMask" cx="50%" cy="50%" r="55%">
+    <stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".35" stop-color="#fff" stop-opacity=".11"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <mask id="hm"><rect width="${W}" height="${H}" fill="url(#hexMask)"/></mask>
+  <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="blur18"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="blur40"><feGaussianBlur stdDeviation="40"/></filter>
+  <filter id="sh" x="-20%" y="-50%" width="140%" height="200%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".85"/></filter>
+</defs>`;
+
+// --- Arka plan
+s += `<rect width="${W}" height="${H}" fill="url(#bg)"/>`;
+s += `<rect width="${W}" height="${H}" fill="url(#hex)" mask="url(#hm)"/>`;
+
+// Büyük kalkan silüeti (logodaki kalkana gönderme)
+const shield = (sx, sy, w, h) => `M${sx - w / 2} ${sy - h / 2 + h * .08} Q${sx} ${sy - h / 2 - h * .06} ${sx + w / 2} ${sy - h / 2 + h * .08} L${sx + w / 2} ${sy + h * .05} Q${sx + w / 2} ${sy + h * .32} ${sx} ${sy + h / 2} Q${sx - w / 2} ${sy + h * .32} ${sx - w / 2} ${sy + h * .05} Z`;
+s += `<path d="${shield(CX, CY + 10, 1240, 1240)}" fill="none" stroke="#aab2bd" stroke-opacity=".10" stroke-width="5"/>`;
+s += `<path d="${shield(CX, CY + 10, 1180, 1180)}" fill="#0b0c0f" fill-opacity=".35" stroke="#aab2bd" stroke-opacity=".05" stroke-width="2"/>`;
+
+// Merkez ışık halesi
+s += `<ellipse cx="${CX}" cy="${CY - 10}" rx="1100" ry="420" fill="url(#halo)"/>`;
+
+// Çapraz metal şeritler (sol ve sağ kanatlar)
+function slash(x, y, len, thick, ang, fill, op) {
+  const a = ang * Math.PI / 180, dx = Math.cos(a) * len, dy = Math.sin(a) * len, sk = thick;
+  return `<polygon points="${x},${y} ${x + sk},${y} ${x + sk + dx},${y + dy} ${x + dx},${y + dy}" fill="${fill}" opacity="${op}"/>`;
+}
+const wing = (m) => {
+  let g = '';
+  const bars = [
+    [300, -40, 1700, 90, 62, 'url(#metalDark)', 1],
+    [395, -40, 1700, 26, 62, 'url(#metal)', .95],
+    [470, -40, 1700, 8, 62, '#ff2b3a', .9],
+    [150, -40, 1700, 60, 62, 'url(#metalDark)', .8],
+    [215, -40, 1700, 14, 62, 'url(#metal)', .55],
+    [40, -40, 1700, 34, 62, 'url(#metalDark)', .6],
+  ];
+  for (const b of bars) g += slash(...b);
+  return `<g transform="${m}" filter="url(#sh)">${g}</g>`;
+};
+s += wing('');
+s += wing(`translate(${W} 0) scale(-1 1)`);
+
+// Parçacıklar / bokeh
+for (let i = 0; i < 170; i++) {
+  const x = R() * W, y = R() * H, r = R() < .85 ? 1 + R() * 2.4 : 5 + R() * 9;
+  const big = r > 4, red = R() < .12;
+  s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${red ? '#ff4a57' : '#dfe6ef'}" opacity="${(big ? .07 + R() * .1 : .25 + R() * .55).toFixed(2)}" ${big ? 'filter="url(#blur6)"' : ''}/>`;
+}
+
+// Yatay ışık çizgisi + parlama
+const ly = CY + 10;
+s += `<rect x="0" y="${ly - 26}" width="${W}" height="52" fill="url(#streak)" opacity=".16" filter="url(#blur18)"/>`;
+s += `<rect x="200" y="${ly - 1.5}" width="${W - 400}" height="3" fill="url(#streak)" opacity=".7"/>`;
+
+// --- Yazı: LossoW
+const fs = 240, base = CY + 4;
+s += chromeText({ text: 'LossoW', x: CX, y: base, size: fs });
+
+// Kırmızı kıvılcım parlama (W'nin sağ üstü)
+const fx = CX + 468, fy = base - 160;
+s += `<g opacity=".95"><circle cx="${fx}" cy="${fy}" r="38" fill="#fff" opacity=".35" filter="url(#blur18)"/>
+  <rect x="${fx - 150}" y="${fy - 1.5}" width="300" height="3" fill="url(#streak)"/>
+  <rect x="${fx - 1.5}" y="${fy - 60}" width="3" height="120" fill="url(#streak)" transform="rotate(90 ${fx} ${fy}) rotate(90 ${fx} ${fy})"/>
+  <circle cx="${fx}" cy="${fy}" r="5" fill="#fff"/></g>`;
+
+// --- GAMING & COMMUNITY plakası
+const pw = 680, ph = 62, px = CX - pw / 2, py = base + 48;
+s += `<ellipse cx="${CX}" cy="${py + ph / 2}" rx="520" ry="70" fill="url(#redGlow)"/>`;
+s += `<g filter="url(#sh)">
+  <polygon points="${px - 6},${py - 6} ${px + pw + 6},${py - 6} ${px + pw - 30},${py + ph + 6} ${px + 30},${py + ph + 6}" fill="#0b0c0e"/>
+  <polygon points="${px},${py} ${px + pw},${py} ${px + pw - 34},${py + ph} ${px + 34},${py + ph}" fill="url(#plate)"/>
+  <polyline points="${px + 6},${py + 4} ${px + pw - 6},${py + 4}" stroke="#fff" stroke-width="2" opacity=".9"/>
+  <text x="${CX}" y="${py + ph / 2 + 14}" text-anchor="middle" font-family="'Russo One'" font-size="38" letter-spacing="7" fill="#15171b">GAMING &amp; COMMUNITY</text>
+</g>`;
+// plakanın iki yanındaki kırmızı çentikler
+for (const side of [-1, 1]) {
+  const bx = CX + side * (pw / 2 + 34);
+  for (let k = 0; k < 3; k++) {
+    const x0 = bx + side * k * 26;
+    s += `<polygon points="${x0 - 7},${py + 8} ${x0 + 9},${py + 8} ${x0 - 5 + 0},${py + ph - 8} ${x0 - 21},${py + ph - 8}" fill="#ff2b3a" opacity="${1 - k * .3}" transform="${side < 0 ? `translate(${2 * x0} 0) scale(-1 1)` : ''}"/>`;
+  }
+}
+
+// --- Sosyal medya satırı
+const icS = 42, gap = 16, label = 'LossoW';
+const rowW = 4 * icS + 3 * gap + 26 + 176;
+let rx = CX - rowW / 2, ry = py + ph + 20;
+const icons = ['youtube', 'tiktok', 'instagram', 'x'];
+let tiles = '';
+icons.forEach((k, i) => { tiles += `<g transform="translate(${rx + i * (icS + gap)} ${ry})">${socialTile(k, icS).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`; });
+s += `<g filter="url(#sh)">${tiles}
+  <rect x="${rx + 4 * icS + 3 * gap + 12}" y="${ry + 6}" width="3" height="${icS - 12}" fill="#ff2b3a"/>
+  <text x="${rx + 4 * icS + 3 * gap + 30}" y="${ry + icS / 2 + 13}" font-family="'Russo One'" font-size="35" fill="#eef1f5">/${label}</text></g>`;
+
+// Kenar karartma
+s += `<rect width="${W}" height="${H}" fill="url(#bg)" opacity="0"/>`;
+document.getElementById('art').innerHTML = s;
+window.READY = fontsReady().then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+</script>
+</body></html>

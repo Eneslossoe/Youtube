@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>LossoW Abone Ol + Beğen</title>
+<link rel="stylesheet" href="fonts.css">
+<script src="icons.js"></script><script src="brand.js"></script><script src="anim.js"></script>
+<style>
+  html,body{margin:0;background:transparent;overflow:hidden;width:100vw;height:100vh}
+  :root{--red1:#ff2a40;--red2:#c80f2a}
+  #root{position:absolute;left:50%;bottom:64px;width:1060px;height:136px;margin-left:-530px;transform-origin:50% 100%}
+  #panel{position:absolute;inset:0;border-radius:68px;padding:2px;
+    background:linear-gradient(180deg,#f3f5f8 0%,#7c828b 45%,#2f3339 55%,#b9bec6 100%);
+    box-shadow:0 18px 44px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.5)}
+  html.gs #panel{box-shadow:none}
+  #inner{position:relative;width:100%;height:100%;border-radius:66px;overflow:hidden;
+    background:radial-gradient(120% 140% at 20% 0%,#2a2d34 0%,#15171b 55%,#0c0d10 100%);
+    display:flex;align-items:center;padding:0 22px 0 16px;box-sizing:border-box;gap:14px}
+  #redline{position:absolute;left:150px;right:40px;bottom:0;height:4px;background:linear-gradient(90deg,transparent,var(--red1) 20%,var(--red1) 80%,transparent)}
+  #shine{position:absolute;top:-20px;bottom:-20px;width:160px;left:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-20deg)}
+  #avatarWrap{position:relative;flex:0 0 104px;height:104px;z-index:3}
+  #avatar{width:104px;height:104px;border-radius:50%;padding:3px;box-sizing:border-box;
+    background:linear-gradient(160deg,#ffffff,#80868f 45%,#2c3036 55%,#c3c8cf)}
+  #avatar img{width:100%;height:100%;border-radius:50%;display:block;background:#111}
+  #info{flex:1 1 auto;min-width:0;padding-left:8px;white-space:nowrap}
+  #name{font:400 44px/1 'Russo One';color:#fff;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+  #name .ver{width:26px;height:26px}
+  #handle{font:600 27px/1 'Rajdhani';color:#a7aeb8;margin-top:8px;letter-spacing:.5px}
+  .btn{position:relative;flex:0 0 auto;height:72px;border-radius:36px;display:flex;align-items:center;justify-content:center;gap:12px;
+    font:italic 800 31px/1 'Exo 2';letter-spacing:.5px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
+  #like{padding:0 30px 0 24px;background:#272a30;color:#f2f4f7;border:2px solid #40444c}
+  #like svg{width:38px;height:38px}
+  #like.on{background:#f4f6f8;color:#101114;border-color:#fff}
+  #sub{background:linear-gradient(180deg,var(--red1),var(--red2));color:#fff;border:2px solid #ff6b7b;padding:0}
+  #sub.done{background:#30333a;border-color:#4a4e57;color:#e9ecf0}
+  #sub .lab{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:10px}
+  #sub svg{width:32px;height:32px}
+  #bell{flex:0 0 72px;width:72px;background:#272a30;border:2px solid #40444c;overflow:visible;color:#f2f4f7}
+  #bell.on{background:#f4f6f8;border-color:#fff;color:#101114}
+  #bell svg{width:40px;height:40px;transform-origin:50% 8%}
+  #bell .dot{position:absolute;right:10px;top:10px;width:16px;height:16px;border-radius:50%;background:var(--red1);border:2px solid #15171b;transform:scale(0)}
+  #fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  #cursor{position:absolute;left:0;top:0;width:46px;height:62px;transform-origin:0 0;z-index:20}
+  html:not(.gs) #cursor{filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+  .ring{position:absolute;border-radius:50%;border:4px solid #fff;box-sizing:border-box;transform:translate(-50%,-50%)}
+</style></head>
+<body>
+<div id="root">
+  <div id="panel"><div id="inner">
+    <div id="shine"></div><div id="redline"></div>
+    <div id="avatarWrap"><div id="avatar"><img src="assets/avatar.png" alt=""></div></div>
+    <div id="info">
+      <div id="name">LossoW
+        <svg class="ver" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c9ced6"/><path d="M9.6 16.2 5.9 12.5l1.4-1.4 2.3 2.3 6.9-6.9 1.4 1.4z" fill="#111"/></svg>
+      </div>
+      <div id="handle">@LossoW05</div>
+    </div>
+    <div class="btn" id="like">
+      <svg viewBox="0 0 24 24"><path id="thumbOff" fill="currentColor" d="M9 21h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2zM9 9l4.34-4.34L12 10h9v2l-3 7H9V9zM1 9h4v12H1z"/>
+        <path id="thumbOn" fill="currentColor" style="display:none" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+      <span>BEĞEN</span>
+    </div>
+    <div class="btn" id="sub">
+      <div class="lab" id="subA"><svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5.5v13l10.5-6.5z"/></svg><span>ABONE OL</span></div>
+      <div class="lab" id="subB"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><span>ABONE OLUNDU</span></div>
+    </div>
+    <div class="btn" id="bell">
+      <svg viewBox="0 0 24 24"><path id="bellOff" fill="currentColor" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/>
+        <path id="bellOn" fill="currentColor" style="display:none" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <div class="dot"></div>
+    </div>
+  </div></div>
+</div>
+<div id="fx"></div>
+<svg id="cursor" viewBox="-2 -2 28 38"><path d="M0 0 L0 29 L7.2 22.4 L12.4 33.6 L17.6 31.2 L12.5 20.2 L22 20.2 Z" fill="#fff" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round"/></svg>
+
+<script>
+window.DURATION = 6.2;
+const $ = id => document.getElementById(id);
+const root = $('root'), inner = $('inner'), panel = $('panel'), fx = $('fx'), cursor = $('cursor');
+const VW = innerWidth, VH = innerHeight;
+const S = Math.min(1, (VW - 60) / 1060);
+const PW = 1060, PH = 136, AV = 16 + 52 + 2; // avatar merkezi (panel içi x)
+
+// Parçacıklar (beğeni patlaması) ve tıklama halkaları
+const parts = [];
+const R = rng(77);
+for (let i = 0; i < 14; i++) {
+  const d = document.createElement('div');
+  const sz = 8 + R() * 10;
+  Object.assign(d.style, { position: 'absolute', width: sz + 'px', height: sz + 'px', borderRadius: R() < .5 ? '50%' : '3px', background: i % 3 === 0 ? '#ff2a40' : '#ffffff', transform: 'scale(0)' });
+  fx.appendChild(d); parts.push({ el: d, ang: (i / 14) * Math.PI * 2 + R() * .3, dist: 70 + R() * 50, sz });
+}
+const rings = [0, 1, 2].map(() => { const d = document.createElement('div'); d.className = 'ring'; d.style.display = 'none'; fx.appendChild(d); return d; });
+
+// Zaman çizelgesi (sn)
+const T = {
+  pop: [0, .38], open: [.3, .95], btns: [.7, 1.25], shine: [1.0, 1.7],
+  cIn: [1.25, 1.85], clickLike: 1.95,
+  toSub: [2.15, 2.7], clickSub: 2.8,
+  toBell: [3.15, 3.65], clickBell: 3.75,
+  cOut: [4.35, 4.9],
+  close: [5.25, 5.8], unpop: [5.75, 6.1],
+};
+
+function setSubWidth(p) {
+  const wA = 248, wB = 318;
+  $('sub').style.width = lerp(wA, wB, p) + 'px';
+}
+
+function clickRing(i, t, t0, pt) {
+  const r = rings[i], p = seg(t, t0, t0 + .45);
+  if (t < t0 || p >= 1) { r.style.display = 'none'; return; }
+  r.style.display = 'block';
+  const size = lerp(20, 110, E.out(p)) * S;
+  Object.assign(r.style, { left: pt.x + 'px', top: pt.y + 'px', width: size + 'px', height: size + 'px', borderWidth: lerp(6, 0, p) * S + 'px', opacity: GS ? 1 : 1 - p * .6 });
+}
+
+let targets = null;
+window.renderFrame = function (t) {
+  root.style.transform = `scale(${S})`;
+  // --- giriş / çıkış
+  const pPop = E.outBack(seg(t, ...T.pop), 2.2) * (1 - E.inBack(seg(t, ...T.unpop), 2));
+  const pOpen = E.inOut(seg(t, ...T.open)) * (1 - E.inOut(seg(t, ...T.close)));
+  const half = PW / 2 - PH / 2;                  // kapalıyken her iki yandan kırpma
+  const clip = half * (1 - pOpen);
+  panel.style.clipPath = `inset(0 ${clip}px 0 ${clip}px round 68px)`;
+  panel.style.transform = `scale(${Math.max(0, pPop)})`;
+  panel.style.transformOrigin = '50% 50%';
+  panel.style.visibility = pPop <= 0.001 ? 'hidden' : 'visible';
+  // avatar, kapalıyken panel ortasında
+  $('avatarWrap').style.transform = `translateX(${(PW / 2 - AV) * (1 - pOpen)}px) rotate(${(1 - pOpen) * -360}deg)`;
+  // butonlar sırayla kayar
+  ['info', 'like', 'sub', 'bell'].forEach((id, i) => {
+    const p = E.outBack(seg(t, T.btns[0] + i * .08, T.btns[1] + i * .08)) * (1 - E.in(seg(t, T.close[0] - .1, T.close[0] + .25)));
+    $(id).style.transform = `translateY(${(1 - p) * 40}px)`;
+    $(id).style.opacity = clamp(p * 1.4);
+  });
+  // parlama süpürmesi
+  $('shine').style.transform = `translateX(${lerp(-220, PW + 60, E.inOut(seg(t, ...T.shine)))}px) skewX(-20deg)`;
+
+  // --- durumlar
+  const liked = t >= T.clickLike + .05, subbed = t >= T.clickSub + .05, rang = t >= T.clickBell + .05;
+  $('like').classList.toggle('on', liked);
+  $('thumbOn').style.display = liked ? '' : 'none'; $('thumbOff').style.display = liked ? 'none' : '';
+  const likePop = liked ? 1 + .18 * Math.sin(Math.PI * seg(t, T.clickLike + .05, T.clickLike + .35)) : 1;
+  $('like').querySelector('svg').style.transform = `scale(${likePop}) rotate(${liked ? -14 * Math.sin(Math.PI * seg(t, T.clickLike + .05, T.clickLike + .35)) : 0}deg)`;
+  const pSub = E.inOut(seg(t, T.clickSub + .05, T.clickSub + .35));
+  setSubWidth(pSub);
+  $('sub').classList.toggle('done', subbed);
+  $('subA').style.opacity = 1 - clamp(pSub * 2); $('subA').style.transform = `translateY(${-pSub * 30}px)`;
+  $('subB').style.opacity = clamp(pSub * 2 - 1); $('subB').style.transform = `translateY(${(1 - pSub) * 30}px)`;
+  $('bell').classList.toggle('on', rang);
+  $('redline').style.opacity = pOpen;
+  $('bellOn').style.display = rang ? '' : 'none'; $('bellOff').style.display = rang ? 'none' : '';
+  const bt = t - (T.clickBell + .05);
+  const ang = bt > 0 ? 26 * Math.sin(bt * 2 * Math.PI * 4.2) * Math.exp(-bt * 3.2) : 0;
+  $('bell').querySelector('svg').style.transform = `rotate(${ang}deg)`;
+  $('bell').querySelector('.dot').style.transform = `scale(${rang ? E.outBack(seg(t, T.clickBell + .1, T.clickBell + .4), 3) : 0})`;
+
+  // --- hedef noktalar (panel açıkken ölçülür)
+  if (!targets || t < .01) targets = null;
+  const like = center($('like').querySelector('svg')), sub = center($('sub')), bell = center($('bell'));
+  const start = { x: VW / 2 + 620 * S, y: VH + 80 }, exit = { x: VW / 2 + 700 * S, y: VH + 120 };
+  // imleç yolu
+  let pos = start, press = 0;
+  const off = { x: -6 * S, y: -4 * S };      // imleç ucu düğme merkezine biraz sol-üstten değsin
+  const L = { x: like.x + off.x, y: like.y + off.y }, Sb = { x: sub.x + off.x, y: sub.y + off.y }, B = { x: bell.x + off.x, y: bell.y + off.y };
+  if (t < T.cIn[1]) pos = bez(start, { x: start.x - 40, y: L.y + 30 }, L, E.inOut(seg(t, ...T.cIn)));
+  else if (t < T.toSub[0]) pos = L;
+  else if (t < T.toSub[1]) pos = bez(L, { x: (L.x + Sb.x) / 2, y: L.y - 60 * S }, Sb, E.inOut(seg(t, ...T.toSub)));
+  else if (t < T.toBell[0]) pos = Sb;
+  else if (t < T.toBell[1]) pos = bez(Sb, { x: (Sb.x + B.x) / 2, y: Sb.y - 50 * S }, B, E.inOut(seg(t, ...T.toBell)));
+  else if (t < T.cOut[0]) pos = B;
+  else pos = bez(B, { x: B.x + 80, y: B.y - 20 }, exit, E.in(seg(t, ...T.cOut)));
+  for (const c of [T.clickLike, T.clickSub, T.clickBell]) press = Math.max(press, Math.sin(Math.PI * seg(t, c - .06, c + .1)));
+  const cs = S * (1 - .18 * press);
+  cursor.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${cs})`;
+  cursor.style.visibility = (t < T.cIn[0] || t > T.cOut[1]) ? 'hidden' : 'visible';
+
+  clickRing(0, t, T.clickLike, like);
+  clickRing(1, t, T.clickSub, sub);
+  clickRing(2, t, T.clickBell, bell);
+
+  // beğeni patlaması
+  const pb = seg(t, T.clickLike + .05, T.clickLike + .6);
+  parts.forEach(q => {
+    if (pb <= 0 || pb >= 1) { q.el.style.transform = 'scale(0)'; return; }
+    const d = q.dist * E.out(pb) * S, sc = (1 - E.in(pb)) * S;
+    q.el.style.left = (like.x + Math.cos(q.ang) * d - q.sz / 2) + 'px';
+    q.el.style.top = (like.y + Math.sin(q.ang) * d - q.sz / 2) + 'px';
+    q.el.style.transform = `scale(${sc}) rotate(${pb * 180}deg)`;
+  });
+};
+window.READY = fontsReady().then(() => new Promise(r => { const img = document.querySelector('#avatar img'); img.complete ? r() : img.onload = r; })).then(() => window.renderFrame(0));
+</script>
+</body></html>

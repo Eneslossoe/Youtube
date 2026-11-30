@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>LossoW Sosyal Medya</title>
+<link rel="stylesheet" href="fonts.css">
+<script src="icons.js"></script><script src="brand.js"></script><script src="anim.js"></script>
+<style>
+  html,body{margin:0;background:transparent;overflow:hidden;width:100vw;height:100vh}
+  #wrap{position:absolute;left:48px;width:660px;height:132px;transform-origin:0 50%}
+  html:not(.gs) #wrap{filter:drop-shadow(0 14px 22px rgba(0,0,0,.55)) drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+  #slashA,#slashB{position:absolute;top:-10px;height:152px;width:26px;transform:skewX(-14deg)}
+  #slashA{left:-6px;background:#ff2b3a}
+  #slashB{left:26px;background:linear-gradient(180deg,#f4f6f9,#80868f 45%,#30343a 55%,#c4c9d0)}
+  #card{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,calc(100% - 34px) 100%,0 100%);
+    background:linear-gradient(180deg,#f4f6f9,#7f858e 45%,#2f3339 55%,#c4c9d0)}
+  #cardIn{position:absolute;left:0;top:2px;right:2px;bottom:2px;clip-path:polygon(0 0,100% 0,calc(100% - 33.5px) 100%,0 100%);
+    background:radial-gradient(130% 160% at 10% 0%,#2b2e35 0%,#16181c 50%,#0c0d10 100%);overflow:hidden}
+  #edge{position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(180deg,#ff4656,#c40f27)}
+  #shine{position:absolute;top:-20px;bottom:-20px;width:140px;left:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent)}
+  #tileBox{position:absolute;left:28px;top:16px;width:100px;height:100px;perspective:600px}
+  #tile{width:100%;height:100%;transform-style:preserve-3d}
+  #tile svg{display:block}
+  #txt{position:absolute;left:150px;top:14px;width:290px;height:98px;overflow:hidden}
+  .line{position:absolute;left:0;top:0;width:100%;height:100%}
+  .lab{position:absolute;left:2px;top:10px;font:700 27px/1 'Rajdhani';letter-spacing:5px;white-space:nowrap}
+  .hdl{position:absolute;left:0;top:42px;font:400 52px/1 'Russo One';color:#fff;white-space:nowrap;letter-spacing:.5px}
+  #cta{position:absolute;left:452px;top:42px;height:48px;width:150px;border-radius:24px;overflow:hidden}
+  .ctaIn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:italic 800 23px/1 'Exo 2';letter-spacing:.5px;white-space:nowrap}
+  #prog{position:absolute;left:150px;right:66px;bottom:12px;height:5px;display:flex;gap:8px}
+  #prog div{flex:1;background:#33363d;border-radius:3px;overflow:hidden}
+  #prog i{display:block;height:100%;width:0;background:#fff}
+</style></head>
+<body>
+<div id="wrap">
+  <div id="slashA"></div><div id="slashB"></div>
+  <div id="card"><div id="cardIn">
+    <div id="shine"></div>
+    <div id="edge"></div>
+    <div id="tileBox"><div id="tile"></div></div>
+    <div id="txt"></div>
+    <div id="cta"></div>
+    <div id="prog"><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div></div>
+  </div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const VW = innerWidth, VH = innerHeight;
+const pos = Q.get('pos') || 'alt';                  // alt = sol alt, orta = sol orta
+const CW = 660, CH = 132;
+const SC = Math.min(1, (VW - 80) / CW);
+const wrap = $('wrap');
+wrap.style.top = (pos === 'orta' ? (VH - CH) / 2 : VH - CH - 64) + 'px';
+const P = {
+  tiktok:    { col: '#ffffff', shadow: '-2px -2px 0 #25F4EE, 2px 2px 0 #FE2C55', cta: 'linear-gradient(90deg,#FE2C55,#ff5c7c)', ctaCol: '#fff', bar: '#FE2C55' },
+  instagram: { col: '#ff4f8b', shadow: 'none', cta: 'linear-gradient(90deg,#f9a03f,#e1306c 45%,#833ab4)', ctaCol: '#fff', bar: '#e1306c' },
+  x:         { col: '#ffffff', shadow: 'none', cta: '#ffffff', ctaCol: '#0b0b0b', bar: '#ffffff' },
+  youtube:   { col: '#ff3b3b', shadow: 'none', cta: 'linear-gradient(180deg,#ff1a1a,#cc0000)', ctaCol: '#fff', bar: '#ff1a1a' },
+};
+// Her platform için katmanlar
+const layers = SOCIALS.map((s, i) => {
+  const p = P[s.key];
+  const t = document.createElement('div'); t.style.position = 'absolute'; t.style.inset = '0'; t.style.backfaceVisibility = 'hidden';
+  t.innerHTML = socialTile(s.key, 100); $('tile').appendChild(t);
+  const l = document.createElement('div'); l.className = 'line';
+  l.innerHTML = `<div class="lab" style="color:${p.col};text-shadow:${p.shadow}">${s.name}</div><div class="hdl">${s.handle}</div>`;
+  $('txt').appendChild(l);
+  const c = document.createElement('div'); c.className = 'ctaIn';
+  c.style.background = p.cta; c.style.color = p.ctaCol; c.textContent = s.cta;
+  $('cta').appendChild(c);
+  return { tile: t, line: l, cta: c, p };
+});
+
+// Zaman çizelgesi
+const IN = [0, .95], SLOT = 2.4, START = .95, N = layers.length;
+const END = START + SLOT * N;            // 10.55
+const OUT = [END, END + .75];
+window.DURATION = OUT[1] + .25;
+
+window.renderFrame = function (t) {
+  // giriş / çıkış
+  const pSlashIn = E.outQuint(seg(t, 0, .45)), pCardIn = E.outQuint(seg(t, .12, .75));
+  const pTxtOut = E.in(seg(t, OUT[0], OUT[0] + .3)), pCardOut = E.inBack(seg(t, OUT[0] + .2, OUT[1]), 1.2);
+  const hideX = -(CW + 120);
+  wrap.style.transform = `translateX(${lerp(hideX, 0, pCardIn) + pCardOut * hideX}px) scale(${SC})`;
+  $('slashA').style.transform = `translateX(${lerp(-240, 0, pSlashIn)}px) skewX(-14deg)`;
+  $('slashB').style.transform = `translateX(${lerp(-300, 0, E.outQuint(seg(t, .05, .55)))}px) skewX(-14deg)`;
+  wrap.style.visibility = (t > OUT[1] || (pCardIn <= 0 && pSlashIn <= 0)) ? 'hidden' : 'visible';
+
+  // aktif platform ve geçiş
+  const k = clamp(Math.floor((t - START) / SLOT), 0, N - 1);
+  const into = t - (START + k * SLOT);            // bu platformda geçen süre
+  const tr = .42;                                  // geçiş süresi
+  // eski içerik önce çıkar (0 → 0.2 sn), yenisi sonra girer (0.16 → 0.5 sn)
+  const pOld = k === 0 ? 1 : E.in(seg(into, 0, .2));
+  const pTileIn = k === 0 ? E.outBack(seg(t, .45, .95), 1.4) : E.outBack(seg(into, .18, .55), 1.6);
+  const pTxtIn = k === 0 ? E.out(seg(t, .55, 1.0)) : E.out(seg(into, .16, .5));
+  layers.forEach((L, i) => {
+    let ry = 90, ty = 110, cy = 100, vis = false;
+    if (i === k) { ry = lerp(-90, 0, pTileIn); ty = lerp(105, 0, pTxtIn) + pTxtOut * -105; cy = lerp(110, 0, pTxtIn) + pTxtOut * 110; vis = true; }
+    else if (i === k - 1 && pOld < 1) { ry = lerp(0, 90, pOld); ty = lerp(0, -105, pOld); cy = lerp(0, -110, pOld); vis = true; }
+    L.tile.style.transform = `rotateY(${ry}deg)`;
+    L.tile.style.visibility = vis && Math.abs(ry) < 88 ? 'visible' : 'hidden';
+    L.line.style.transform = `translateY(${ty}%)`;
+    L.line.style.visibility = vis ? 'visible' : 'hidden';
+    L.cta.style.transform = `translateY(${cy}%)`;
+    L.cta.style.visibility = vis ? 'visible' : 'hidden';
+  });
+  // kutu ilk girişte büyür, çıkışta küçülür
+  const tilePop = E.outBack(seg(t, .4, .85), 2) * (1 - E.inBack(seg(t, OUT[0], OUT[0] + .35)));
+  $('tileBox').style.transform = `scale(${tilePop})`;
+  // ilerleme çubukları
+  document.querySelectorAll('#prog i').forEach((bar, i) => {
+    const f = i < k ? 1 : i > k ? 0 : clamp(into / SLOT);
+    bar.style.width = (f * 100) + '%';
+    bar.style.background = layers[Math.min(i, N - 1)].p.bar;
+  });
+  $('prog').style.transform = `scaleX(${E.out(seg(t, .6, 1.1)) * (1 - pTxtOut)})`;
+  $('prog').style.transformOrigin = '0 50%';
+  $('edge').style.background = `linear-gradient(180deg, ${layers[k].p.bar}, #c40f27)`;
+  // her geçişte parlama
+  const sp = E.inOut(seg(into, 0, .7));
+  $('shine').style.transform = `translateX(${lerp(-200, CW + 80, sp)}px) skewX(-20deg)`;
+};
+window.READY = fontsReady().then(() => window.renderFrame(0));
+</script>
+</body></html>
